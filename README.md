@@ -13,7 +13,7 @@ Free. For macOS 13 or later.
 
 1. Plug the phone into the Mac with a USB cable.
 2. Open ztOS Mirror. The address `172.16.42.1` is the phone over the cable.
-3. Write the user and the password of the phone and press Connect. A new ztOS has the user `alarm` with the password `alarm`. Leave the password empty to use your SSH key.
+3. Write the user and the password of the phone and press Connect. A new ztOS has the user `alarm` with the password `alarm`. For a phone that takes keys only, leave the password empty: the app uses the keys in `~/.ssh`, or the key file you choose at **SSH key**.
 
 The phone needs `wayvnc` (`sudo pacman -S wayvnc`).
 

@@ -58,11 +58,13 @@ final class Phone {
     private var said = false
 
     /// `on` is called on the main queue. `.ended` comes once, with what to tell the person.
-    init(host: String, user: String, password: String, fps: Int, on: @escaping (Event) -> Void) {
+    init(host: String, user: String, password: String, key: String, fps: Int, on: @escaping (Event) -> Void) {
         var env = ProcessInfo.processInfo.environment
         var options = ["StrictHostKeyChecking=accept-new", "UserKnownHostsFile=\(Phone.knownHosts.path)",
                        "ExitOnForwardFailure=yes", "ConnectTimeout=8", "ServerAliveInterval=10",
                        "ServerAliveCountMax=6", "NumberOfPasswordPrompts=1"]
+        // only that key: ssh would try every key it knows first, and a phone hangs up after a few
+        let identity = key.isEmpty ? [] : ["-i", key, "-o", "IdentitiesOnly=yes"]
         if password.isEmpty {
             options.append("BatchMode=yes")  // keys only, and no question on a terminal we don't have
         } else {
@@ -75,7 +77,7 @@ final class Phone {
             env["ZTMIRROR_PASSWORD"] = password
         }
         ssh.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-        ssh.arguments = options.flatMap { ["-o", $0] }
+        ssh.arguments = options.flatMap { ["-o", $0] } + identity
             + ["-L", "127.0.0.1:\(port):127.0.0.1:\(Phone.vncPort)", "--", "\(user)@\(host)", Phone.remote(fps: fps)]
         ssh.environment = env
         ssh.standardInput = input
@@ -126,7 +128,10 @@ final class Phone {
         if errors.contains("IDENTIFICATION HAS CHANGED") {
             return "This is not the phone this Mac saw before at that address. If you flashed it again, choose Forget Saved Phones in the menu and connect again."
         }
-        if errors.contains("Permission denied") { return "The phone refused the user name or password." }
+        if errors.contains("UNPROTECTED PRIVATE KEY") { return "ssh will not use that key file: others can read it. Run chmod 600 on it." }
+        if errors.contains("Permission denied") {
+            return "The phone refused the user name, the password or the key. If the phone takes keys only, choose its key file at SSH key."
+        }
         if errors.contains("timed out") || errors.contains("No route") || errors.contains("Could not resolve")
             || errors.contains("Connection refused") {
             return "No phone answered at that address. Is the cable in, and the phone on?"

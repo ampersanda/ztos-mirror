@@ -6,6 +6,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let user = NSTextField(string: UserDefaults.standard.string(forKey: "user") ?? "alarm")
     private let password = NSSecureTextField(string: "")
     private let status = NSTextField(wrappingLabelWithString: "")
+    /// A private key file for the phone, for one that is not in ~/.ssh. Empty: ssh's own.
+    private var key: String {
+        get { UserDefaults.standard.string(forKey: "key") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "key"); keyButton.title = keyTitle }
+    }
+    private var keyTitle: String { key.isEmpty ? "Choose…" : (key as NSString).lastPathComponent }
+    private lazy var keyButton = NSButton(title: keyTitle, target: self, action: #selector(chooseKey))
+    private lazy var keyClear = NSButton(title: "Clear", target: self, action: #selector(clearKey))
     private lazy var button = NSButton(title: "Connect", target: self, action: #selector(connect))
 
     private var phone: Phone?
@@ -200,7 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// The first screen: where the phone is and who to sign in as.
     private func form(_ message: String = "") {
-        password.placeholderString = "empty to use your SSH key"
+        password.placeholderString = "empty to use an SSH key"
         status.stringValue = message
         status.textColor = .secondaryLabelColor
         button.keyEquivalent = "\r"
@@ -214,6 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             [NSTextField(labelWithString: "Address"), host],
             [NSTextField(labelWithString: "User"), user],
             [NSTextField(labelWithString: "Password"), password],
+            [NSTextField(labelWithString: "SSH key"), NSStackView(views: [keyButton, keyClear])],
         ])
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
@@ -231,7 +240,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             grid.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -48),
         ])
         window.contentView = box
-        window.makeFirstResponder(password)
+        window.makeFirstResponder(nil)  // not the password field: macOS hangs its Passwords… bubble over the row below
     }
 
     @objc private func connect() {
@@ -247,7 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         UserDefaults.standard.set(u, forKey: "user")
         button.isEnabled = false
         status.stringValue = "Connecting…"
-        phone = Phone(host: h, user: u, password: password.stringValue, fps: fps) { [weak self] event in
+        phone = Phone(host: h, user: u, password: password.stringValue, key: key, fps: fps) { [weak self] event in
             guard let self else { return }
             switch event {
             case .scale(let s): self.scale = s
@@ -283,6 +292,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.resizeIncrements = NSSize(width: 1, height: 1)
         form(why)
     }
+
+    @objc private func chooseKey() {
+        let panel = NSOpenPanel()
+        panel.message = "The private key the phone accepts, such as id_ed25519"
+        panel.showsHiddenFiles = true  // keys are often in ~/.ssh
+        panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ssh")
+        if panel.runModal() == .OK, let url = panel.url { key = url.path }
+    }
+
+    @objc private func clearKey() { key = "" }
 
     @objc private func disconnect() { if phone != nil { stop("") } }
 
