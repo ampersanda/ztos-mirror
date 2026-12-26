@@ -4,6 +4,8 @@ Shows the screen of a [ztOS](https://ztos.ampersanda.dev) phone in a window on a
 
 Free. For macOS 13 or later.
 
+**[Download ztOS-Mirror.dmg](https://github.com/ampersanda/ztos-mirror/releases/latest/download/ztOS-Mirror.dmg)**, open it and double-click the icon. The app puts itself in Applications.
+
 > [!WARNING]
 > Experimental, as the ports of ztOS are. You use it at your own risk.
 
