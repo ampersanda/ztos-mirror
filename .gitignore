@@ -1,0 +1,6 @@
+ztOSMirror.xcodeproj
+Info.plist
+build/
+*.dmg
+.DS_Store
+.env
